@@ -1,14 +1,14 @@
-import GenericButton from "./GenericButton"
 import { Menu} from "lucide-react"
 
-function Sidebar() {
+
+export default function Sidebar() {
   return (
-    <div className="flex absolute top-4 border border-gray-200 rounded-md shadow-2xl left-4">
-      
-        <GenericButton icon={<Menu color="#000000" size={18} strokeWidth={1}/>} />
-      
+    <div className="flex absolute top-4 border border-gray-200 dark:border-none rounded-md shadow-2xl left-4">
+      <button className= "cursor-pointer flex justify-center items-center p-2 border-0 rounded-md palette-btn-inactive size-8 stroke-1">
+        <Menu className="dark:text-white text-black"/>  
+      </button>
     </div>
   )
 }
 
-export default Sidebar
+

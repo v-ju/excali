@@ -1,18 +1,20 @@
-import { Undo2, Redo2 } from "lucide-react"
-import GenericButton from "./GenericButton"
+import { Redo2, Undo2 } from 'lucide-react'
 
-function UndoRedo() {
+export default function UndoRedo() {
+
+  const iconBaseClass = "palette-btn-inactive dark:text-white text-black border-none flex justify-center items-center h-9 w-12"
+  
   return (
-    <div className="absolute bottom-10 left-4 ">
-      <div className="flex border border-gray-200 rounded-md shadow-2xl ">
-        <GenericButton icon={<Undo2 color="#000000" size={18} strokeWidth={1} className=""/>}/>
-      <div className="px-2 hover:bg-purple-100 flex border-0 rounded-md">
-        <button className="text-gray-500">100%</button>
-      </div>
-      <GenericButton icon={<Redo2 color="#000000" size={18} strokeWidth={1} className=""/>}/>
+     <div className="absolute bottom-10 left-45 ">
+      <div className="flex shadow-2xl  ">
+          <button className={`${iconBaseClass} rounded-l-sm`}>
+            <Undo2 strokeWidth={1} className="p-1"/>
+          </button>
+          
+          <button className={`${iconBaseClass} rounded-r-sm`}>
+            <Redo2 strokeWidth={1} className="p-1"/>
+          </button>
       </div>
     </div>
   )
-}
-
-export default UndoRedo
+} 

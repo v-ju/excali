@@ -1,2 +1,41 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "Virgil";
+  src: url("/fonts/Virgil.woff2") format("woff2"),
+       url("/fonts/Virgil.woff") format("woff");
+  font-display: swap;
+}
+
+@theme {
+  --color-scheme: light dark;
+  --color-sun:#a8a5ff;
+  --color-moon:#6a65db;
+  --color-palette-dark:#232329;
+  --color-btn-dark-primary: #2e2d39;
+  --color-btn-dark-hover: #3e3d4b;
+  --color-btn-dark-active: #403e6a;
+
+  --color-palette-light:#ffffff;
+  --color-btn-light-primary:#ebebf6;
+  --color-btn-light-hover:#e4e4e7;
+  --color-btn-light-active:#e0dfff;
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@utility palette-icon {
+  @apply dark:text-white text-black size-5
+}
+
+@utility palette-btn-base {
+  @apply cursor-pointer size-8 border-none rounded-md flex items-center justify-center;
+}
+
+@utility palette-btn-active{
+  @apply bg-btn-light-active dark:bg-btn-dark-active
+}
+
+@utility palette-btn-inactive {
+  @apply bg-btn-light-primary dark:bg-btn-dark-primary hover:bg-btn-light-hover dark:hover:bg-btn-dark-hover
+}

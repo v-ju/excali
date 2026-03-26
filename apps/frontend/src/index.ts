@@ -1,40 +1,79 @@
 
-import rough from 'roughjs';
-import { drawArrow, drawDiamond, drawEllipse, drawLine, drawRect, freeHand, handleSelection, text, Tool, ToolEventHandlers } from './utils/helpers';
-import { useCurrentToolStore } from './utils/state';
+import {  handleSelection, screenToWorld } from './utils/globalFunctions';
+import { useCurrentToolStore, useTransformationToolStore } from './utils/state';
+import { getCanvas, getContext, getRoughCanvas } from './utils/canvasEngine';
+import { Tool, ToolEventHandlers } from './utils/types';
+import { RectTool } from './utils/helpers/rectTool';
+import { EllipseTool } from './utils/helpers/ellipseTool';
+import { DiamondTool } from './utils/helpers/diamondTool';
+import { LineTool } from './utils/helpers/lineTool';
+import { ArrowTool } from './utils/helpers/arrowTool';
+import { FreeDrawTool } from './utils/helpers/freeDrawTool';
+import { TextTool } from './utils/helpers/textTool';
 
 const toolFunction:Record<Tool, ToolEventHandlers> = {
     "selection" : handleSelection(),
-    "rect" : drawRect(),
-    "ellipse" : drawEllipse(),
-    "diamond" : drawDiamond(),
-    "line" : drawLine(),
-    "arrow" : drawArrow(),
-    "freeHand" : freeHand(),
-    "text" : text()
+    "rect" : RectTool(),
+    "ellipse" : EllipseTool(),
+    "diamond" : DiamondTool(),
+    "line" : LineTool(),
+    "arrow" : ArrowTool(),
+    "freeHand" : FreeDrawTool(),
+    "text" : TextTool()
     
 }
 
-export function initDraw(canvas:HTMLCanvasElement, focusText: () => void){
-    const rc = rough.canvas(canvas)
-    const ctx = canvas.getContext("2d")
-    if(!ctx)return
+export function initDraw(){
     
+    const canvas = getCanvas()
+    const ctx = getContext()
+    const rc = getRoughCanvas()
+    
+    canvas.addEventListener("wheel", (e) => {
+        const panSensitivity = 0.7
+        const zoomSpeed = 0.01
 
+        if(e.ctrlKey){
+            e.preventDefault();
+            
+            const bounds = canvas.getBoundingClientRect()
+            const mouseX = e.clientX - bounds.left;
+            const mouseY = e.clientY - bounds.top;
+
+            const {scale,minScale, maxScale, transformCameraandScale } = useTransformationToolStore.getState();
+            
+            const {worldX, worldY} = screenToWorld(mouseX, mouseY);
+
+            const zoomScale = Math.exp(-e.deltaY * zoomSpeed)
+            const factor = scale * zoomScale
+            const newScale = Math.min(Math.max(minScale, factor), maxScale)
+            const newCameraX = worldX - mouseX / newScale 
+            const newCameraY = worldY - mouseY / newScale 
     
+            transformCameraandScale(newCameraX, newCameraY , newScale)
+
+        }else{
+            e.preventDefault();
+            const { cameraX, cameraY, scale,transformCamera } = useTransformationToolStore.getState();
+            const panX = e.deltaX / scale * panSensitivity, panY = e.deltaY / scale * panSensitivity;
+            transformCamera(cameraX+panX, cameraY+panY)
+        }
+        
+    },{passive: false})
+
     canvas.addEventListener("mousedown", (e) => {
         const currentTool  = useCurrentToolStore.getState().currentTool
         
-        toolFunction[currentTool].onMouseDown!(e,canvas,ctx,rc,focusText)
+        toolFunction[currentTool].onMouseDown(e,canvas,ctx,rc)
     })
 
     canvas.addEventListener("mousemove", (e) => {
         const currentTool  = useCurrentToolStore.getState().currentTool
-        toolFunction[currentTool].onMouseMove!(e,canvas,ctx,rc,focusText)
+        toolFunction[currentTool].onMouseMove(e,canvas,ctx,rc)
     })
 
     canvas.addEventListener("mouseup", (e) => {
         const currentTool  = useCurrentToolStore.getState().currentTool
-        toolFunction[currentTool].onMouseUp!(e,canvas,ctx,rc,focusText)
+        toolFunction[currentTool].onMouseUp(e,canvas,ctx,rc)
     })
 }

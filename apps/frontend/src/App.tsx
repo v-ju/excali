@@ -1,25 +1,26 @@
-
-import { useRef , useEffect, useLayoutEffect, useState} from "react"
-import Topbar from "./component/Topbar"
-import Sidebar from "./component/Sidebar"
-import UndoRedo from "./component/UndoRedo"
-import { initDraw } from "."
-import { useShapeStore, useTextToolStore } from "./utils/state"
-import { reqRender, Shape} from "./utils/helpers"
-import { nanoid } from "nanoid"
-import rough from 'roughjs';
+import rough from 'roughjs'
+import { useRef , useEffect } from "react"
+import { RoughCanvas } from "roughjs/bin/canvas"
+import { useTextToolStore, useToolOptionState } from "./utils/state"
+import { worldToScreen } from './utils/globalFunctions'
+import Topbar from './component/Topbar'
+import Sidebar from './component/Sidebar'
+import { initCanvasEngine } from './utils/canvasEngine'
+import { initDraw } from '.'
+import ToolOptionsPalette from './component/ToolOptionsPalette'
+import Zoom from './component/Zoom'
+import UndoRedo from './component/UndoRedo'
+import { cancelText, commitText, getTextState } from './utils/helpers/textTool'
+import Theme from './component/Theme'
+import { canvasPalette } from './utils/theme'
 
 function App() {
+
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const ctxRef = useRef<CanvasRenderingContext2D | null>(null)
-  const rcRef = useRef<ReturnType<typeof rough.canvas> | null>(null)
+  const rcRef = useRef<RoughCanvas>(null)
   const textRef = useRef<HTMLTextAreaElement>(null)
-
-  const focusText = () => {
-    textRef.current?.focus()
-  }
-  const shapes = useShapeStore((state) => (state.shapes))
-
+  const mode = useToolOptionState((state) => (state.mode))
+  
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
@@ -27,132 +28,81 @@ function App() {
     const ctx = canvas.getContext("2d")
     if (!ctx) return
 
-    ctxRef.current = ctx
     rcRef.current = rough.canvas(canvas)
     
-    reqRender(canvas, ctx, rcRef.current)
-    initDraw(canvas, focusText)
+    const rc = rcRef.current
+    if(!rc) return
+
+    const txt = textRef.current
+
+    if(!txt) return
+
+    initCanvasEngine(canvas, ctx, rc, txt)
+    initDraw()
 
   },[])
 
-  useEffect(()=>{
-     const canvas = canvasRef.current
-    if (!canvas) return
+  useEffect(() => {
 
-    const ctx = canvas.getContext("2d")
-    if (!ctx) return
+    const root = document.documentElement
+    if(mode === "dark"){
+      root.classList.add("dark")
+    }else{
+      root.classList.remove("dark")
+    }
 
-    ctxRef.current = ctx
-    rcRef.current = rough.canvas(canvas)
-    
-    reqRender(canvas, ctx, rcRef.current)
-  },[shapes])
-
-  const setIsTyping = useTextToolStore((state) => (state.setIsTyping))
+  },[mode])
+  
   const isTyping = useTextToolStore((state) => (state.isTyping))
   const startPoints = useTextToolStore((state) => (state.startPoints))
+  const {screenX, screenY} = worldToScreen(startPoints[0], startPoints[1])
   
-  const addShape = useShapeStore.getState().addShape
-
-  function cancelText(){
-    const textarea = textRef.current
-    if(!textarea ) return
-    textarea.value = "";
-    setIsTyping(false);
-    useTextToolStore.setState({startPoints: [0,0]})
-  }
-
-  function commitText(){
-    const canvas = canvasRef.current
-    const textarea = textRef.current
-    const ctx = ctxRef.current
-    
-    if (!canvas || !textarea || !ctx ) return
-    
-    const raw = textarea.value
-
-    const trimmedData = raw.trim()
-
-    if(!trimmedData){
-      cancelText()
-      return;
+  let textMode:"commit" | "cancel" | null = null
+  
+  function handleBlur(e: React.FocusEvent<HTMLTextAreaElement>){
+    if(textMode === "commit"){
+      commitText()
+    }else if(textMode === "cancel"){
+      const {textarea,isEmpty} = getTextState()
+      cancelText(isEmpty, textarea)
     }
-
-    const startPoints = useTextToolStore.getState().startPoints;
-    const x = startPoints[0], y = startPoints[1]
-
-    const splitLines = raw.split("\n");
-    const noOfLines = splitLines.length;
-
-    const measuredText:number[] = []
-
-    ctx!.font = "16px Arial, sans-serif"
-
-    splitLines.forEach(line => {
-      const length = ctx.measureText(line)
-      measuredText.push(length!.width)
-    })
-
-    
-    let maxWidth:number = 0;
-    measuredText.forEach(textLength => {
-      if(textLength > maxWidth){
-        maxWidth = textLength
-      }
-    })
-    
-    const lineHeight = 16 * 1.2
-    const height = noOfLines * lineHeight
-
-    
-    const draftShape:Shape = {
-      id: nanoid(6),
-      type:"text",
-      x,
-      y,
-      text: raw,
-      width: maxWidth,
-      height,
-      fontSize: 16, //remove static
-      fontFamily: "Arial, sans-serif",
-      lineHeight 
-    }
-
-    addShape(draftShape)
-    textarea.value = ""
-    setIsTyping(false)
-    useTextToolStore.setState({startPoints: [0,0]})
+    textMode = null
   }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>){
       if(e.key === "Escape"){
         e.preventDefault();
-        cancelText()
+        textMode = "commit"
+        textRef.current?.blur()
         return;
-      }
-      if(e.key === "Enter" && !e.shiftKey){
-        e.preventDefault()
-        commitText()
+      }else if(e.key === "Enter" && !e.shiftKey){
         return;
       }
   }
 
-  function handleOnPointerDownCapture(e: React.PointerEvent<HTMLDivElement>){
-    const isTyping = useTextToolStore.getState().isTyping
+  function handleMouseDownCapture(e: React.PointerEvent<HTMLDivElement>){
     if(isTyping){
+      e.preventDefault()
       commitText()
     }
   }
 
+  const canvasColorKey = useToolOptionState((state) => (state.canvasColor))
+  const currentCanvasColor = canvasPalette[mode][canvasColorKey]
+
+  console.log(canvasColorKey)
   return (
-    <div className="relative" onPointerDownCapture={handleOnPointerDownCapture}>
-      <canvas ref={canvasRef} 
-       className="" width={window.innerWidth} height={window.innerHeight}/>  
+    <div className="relative"  onPointerDown={handleMouseDownCapture}>
+      <canvas style={{backgroundColor: currentCanvasColor}}  ref={canvasRef} 
+      width={window.innerWidth} height={window.innerHeight}/>  
       <Topbar/>
       <Sidebar/>
+      <Zoom/>
       <UndoRedo/>
-      <textarea ref={textRef} onKeyDown={handleKeyDown} className="outline-0" 
-      style={{ position: 'absolute', left:startPoints[0], top:startPoints[1], background: "transparent", border:"none", resize: "none",
+      <ToolOptionsPalette/>
+      <Theme/>
+      <textarea ref={textRef} onBlur={handleBlur} onKeyDown={handleKeyDown}  className="outline-0 " 
+      style={{ position: 'absolute', left:screenX, top:screenY, background: "transparent", border:"none", resize: "none", fontFamily: "Virgil, Segoe UI, Helvetica, Arial, sans-serif",
       visibility: isTyping ? "visible" : "hidden", opacity: isTyping ? 1 : 0, fieldSizing: "content" , overflow: "hidden"}}/> 
     </div>
   )

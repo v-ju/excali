@@ -1,6 +1,6 @@
 
 
-function TextArea() {
+export default function TextArea() {
   return (
     <div>
       
@@ -8,4 +8,4 @@ function TextArea() {
   )
 }
 
-export default TextArea
+
