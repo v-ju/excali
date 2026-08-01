@@ -11,14 +11,14 @@ export default function FillOptions() {
     const setFill = useToolOptionState(state => state.setFill)
     const fillColorKey = useToolOptionState(state => state.fillColor)
     const resolvedColor = fillColorPalette[mode][fillColorKey]
-    if (resolvedColor === null) return
+    if (resolvedColor === "none") return
     
     return ( 
         <div>
             <span className="text-sm font-light ml-1 dark:text-white">Fill</span>
-            <div className="flex *:mx-2 *:my-2">
+            <div className="flex *:mx-1 *:my-1">
 
-                <button className={`palette-btn-base ${currentFill === "crosshatch" ? "palette-btn-active" : "palette-btn-inactive"}`} onClick={() => setFill("crosshatch")}>
+                <button className={`palette-btn-base ${currentFill === "cross-hatch" ? "palette-btn-active" : "palette-btn-inactive"}`} onClick={() => setFill("cross-hatch")}>
                     <CrossHatch className="palette-icon"/>
                 </button>
 
@@ -26,9 +26,9 @@ export default function FillOptions() {
                     <Hachure className="palette-icon"/>
                 </button>
 
-                <button className={`palette-btn-base ${currentFill === "fill" ? "palette-btn-active" : "palette-btn-inactive"}`}
-                onClick={() => setFill("fill")}>
-                    <Filled className="palette-icon"/>
+                <button className={`palette-btn-base ${currentFill === "solid" ? "palette-btn-active" : "palette-btn-inactive"}`}
+                onClick={() => setFill("solid")}>
+                    <Filled className=" palette-icon"/>
                 </button>
 
             </div>

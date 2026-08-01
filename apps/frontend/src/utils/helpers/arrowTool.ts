@@ -1,10 +1,10 @@
 import { nanoid } from "nanoid";
-import { screenToWorld, worldToScreen } from "../globalFunctions";
-import { useDraftShapeStore, useShapeStore, useTransformationToolStore } from "../state";
-import { DraftShape, Point, Shape, ToolEventHandlers } from "../types";
+import { clearCanvas, getStrokeType, screenToWorld, worldToScreen } from "../globalFunctions";
+import { useDraftShapeStore, useShapeStore, useToolOptionState, useTransformationToolStore } from "../state";
 import { RoughCanvas } from "roughjs/bin/canvas";
 import rough from 'roughjs'
-
+import { DraftShape, Options, Point, Shape, ToolEventHandlers } from "../types";
+import { strokeWidth as stroke, sloppiness as roughness , strokeStyle as strokeType, strokePalette} from "../theme";
 
 export function ArrowTool():ToolEventHandlers{
     let isDrawing = false;
@@ -26,7 +26,6 @@ export function ArrowTool():ToolEventHandlers{
         onMouseMove(e, canvas, ctx, rc) {
 
             if(!isDrawing) return 
-
             const {worldX, worldY} = screenToWorld(e.clientX, e.clientY)
             const endPoint:Point = [worldX, worldY]
             const deltaX = endPoint[0] - startPoint[0], deltaY = endPoint[1] - startPoint[1]
@@ -36,6 +35,9 @@ export function ArrowTool():ToolEventHandlers{
             const shaftLength = Math.sqrt((deltaX * deltaX) + (deltaY * deltaY))
             const headLength = Math.min(20, shaftLength * 0.5)
             
+            const {strokeColor, fill, strokeWidth, strokeStyle, sloppiness, fillColor} = useToolOptionState.getState()
+            const mode = useToolOptionState.getState().mode
+
             draftShape = {
                 type: "arrow",
                 startPoint,
@@ -44,9 +46,10 @@ export function ArrowTool():ToolEventHandlers{
                 angle,
                 spread,
                 seed,
-                roughness: 0.5,
-                strokeWidth: 1,
-                strokeColor: "black" 
+                roughness: roughness[sloppiness],
+                strokeWidth : stroke[strokeWidth],
+                strokeColor: strokePalette[mode][strokeColor],
+                strokeStyle: strokeType[strokeStyle],
             }
             setDraftShape(draftShape)
         },
@@ -59,6 +62,8 @@ export function ArrowTool():ToolEventHandlers{
             const shaftLength = Math.sqrt((deltaX * deltaX) + (deltaY * deltaY))
             const headLength = Math.min(20, shaftLength * 0.5)
             
+            const {strokeColor, fill, strokeWidth, strokeStyle, sloppiness, fillColor} = useToolOptionState.getState()
+            const mode = useToolOptionState.getState().mode
 
             const finalShape:Shape = {
                 id:nanoid(6),
@@ -69,10 +74,12 @@ export function ArrowTool():ToolEventHandlers{
                 angle,
                 spread,
                 seed,
-                roughness: 0.5,
-                strokeWidth: 1,
-                strokeColor: "black" 
+                roughness: roughness[sloppiness],
+                strokeWidth : stroke[strokeWidth],
+                strokeColor: strokePalette[mode][strokeColor],
+                strokeStyle: strokeType[strokeStyle],
             }
+            clearCanvas()
             addShape(finalShape)
             clearDraftShape()
         }
@@ -89,25 +96,23 @@ export function drawArrow(shape:Shape | DraftShape, rc: RoughCanvas){
 
     const scale = useTransformationToolStore.getState().scale
     
+    const options:Options = {
+        seed: shape.seed,
+        roughness: shape.roughness,
+        strokeWidth: shape.strokeWidth * scale,
+        stroke: shape.strokeColor,
+        strokeLineDash: getStrokeType(shape.strokeStyle, scale),
+    };
+
     const shaft = generator.linearPath([
         [screenStartPoint.screenX , screenStartPoint.screenY ], 
         [screenEndPoint.screenX , screenEndPoint.screenY ]
-    ], {seed: shape.seed, 
-        roughness: shape.roughness, 
-        strokeWidth: shape.strokeWidth * scale,
-        stroke: shape.strokeColor})
+    ], options)
 
-    const upperArrowScreen = generator.line(screenEndPoint.screenX, screenEndPoint.screenY, screenEndPoint.screenX - (shape.headLength * scale) * Math.cos(shape.angle - shape.spread), screenEndPoint.screenY - (shape.headLength * scale) * Math.sin(shape.angle - shape.spread), {seed: shape.seed, 
-        roughness: shape.roughness, 
-        strokeWidth: shape.strokeWidth * scale,
-        stroke: shape.strokeColor})
+    const upperArrowScreen = generator.line(screenEndPoint.screenX, screenEndPoint.screenY, screenEndPoint.screenX - (shape.headLength * scale) * Math.cos(shape.angle - shape.spread), screenEndPoint.screenY - (shape.headLength * scale) * Math.sin(shape.angle - shape.spread), options)
 
     const lowerArrowScreen = generator.line(screenEndPoint.screenX, screenEndPoint.screenY, 
-    screenEndPoint.screenX - (shape.headLength * scale) * Math.cos(shape.angle + shape.spread), screenEndPoint.screenY - (shape.headLength * scale) * Math.sin(shape.angle + shape.spread),{seed: shape.seed, 
-        roughness: shape.roughness, 
-        strokeWidth: shape.strokeWidth * scale,
-        stroke: shape.strokeColor}
-    )
+    screenEndPoint.screenX - (shape.headLength * scale) * Math.cos(shape.angle + shape.spread), screenEndPoint.screenY - (shape.headLength * scale) * Math.sin(shape.angle + shape.spread), options )
 
     const drawables = [shaft, upperArrowScreen, lowerArrowScreen]
 

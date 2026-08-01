@@ -1,32 +1,88 @@
 import { create } from 'zustand'
-import { CanvasColor, Fill, FillColor, Sloppiness, StrokeColor, StrokeStyle, StrokeWidth, ToolOptionState, type DraftShapeState, type PanZoomState, type shapeState, type TextState, type toolState, type TransformationProps } from './types';
 import { subscribeWithSelector } from 'zustand/middleware';
-import { lightTheme, strokeWidth, themes } from './theme';
+import { lightTheme } from './theme';
+import { CanvasColor, DragState, Fill, FillColor, Sloppiness, StrokeColor, StrokeStyle, StrokeWidth, ToolOptionState, type DraftShapeState, type PanZoomState, type shapeState, type TextState, type toolState, type TransformationProps  } from './types';
 
 
 export const useCurrentToolStore = create(subscribeWithSelector<toolState>((set) => ({
     currentTool: "selection",
-    setTool: (tool) => {console.log('Updating tool to:', tool); 
-        set({currentTool : tool})}
+    setTool: (tool) => set({currentTool : tool})
 })))
 
-export const useShapeStore = create(subscribeWithSelector<shapeState>((set) => ({
-    shapes: [],
-    addShape : (Shape) => set((state) => ({shapes : [...state.shapes, Shape]}))
+export const useShapeStore = create(subscribeWithSelector<shapeState>((set, get) => ({
+  shapes: [],
+  addShape : (Shape) => set((state) => ({shapes : [...state.shapes, Shape]})),
+  updateShape: (id, updater) =>
+    set((state) => ({
+      shapes: state.shapes.map((shape) =>
+        shape.id === id ? updater(shape) : shape
+      ),
+      
+    })),
+  findShape: (id) => {
+    return get().shapes.find((shape) => shape.id === id);
+  },
+  removeShape: (id) =>
+    set((state) => ({
+      shapes: state.shapes.filter(
+          (shape) => shape.id !== id
+      ),
+  })),
 })))
 
 export const useDraftShapeStore = create(subscribeWithSelector<DraftShapeState>((set) => ({
-    draftShape: null,
-    setDraftShape: (shape) => set({draftShape: shape}),
-    clearDraftShape: () => set({draftShape: null})
+  draftShape: null,
+  setDraftShape: (shape) => set({draftShape: shape}),
+  clearDraftShape: () => set({draftShape: null})
 })))
 
+export const useDragStore = create<DragState>((set) => ({
+  active : null,
 
-export const useTextToolStore = create<TextState>((set) => ({
-    startPoints: [0,0],
-    isTyping: false,
-    setIsTyping: (boolValue) => set(() => ({isTyping : boolValue}))
+  startDrag: (shapeId, startMouse, shape) => set({
+    active: { shapeId, startMouse, shape}
+  }),
+
+  stopDrag: () => set({
+    active : null
+  })
 }))
+
+export const useTextEditorStore = create(subscribeWithSelector<TextState>((set) => ({
+  isEditing: false,
+  editingId: null,
+  x: 0,
+  y: 0,
+  value: "",
+  color: "",
+  createText: (x, y, color) =>
+    set({
+      isEditing: true,
+      editingId: null,
+      x,
+      y,
+      value: "",
+      color: color
+    }),
+  edit: (id, x, y, text, color) =>
+    set({
+      isEditing: true,
+      editingId: id,
+      x,
+      y,
+      value: text,
+      color: color
+    }),
+
+  setValue: (value) => set({ value }),
+
+  stop: () =>
+    set({
+      isEditing: false,
+      editingId: null,
+      value: "",
+    }),
+})));
 
 export const useTransformationToolStore = create(subscribeWithSelector<TransformationProps>((set) => ({
     screenCenterX:window.innerWidth / 2,
@@ -54,7 +110,7 @@ export const usePanZoomStore = create<PanZoomState>((set) => ({
 
 const DEFAULT_STROKE_COLOR: StrokeColor = "s1"
 const DEFAULT_CANVAS_COLOR: CanvasColor = "c1"
-const DEFAULT_CANVAS_FILL: Fill = "fill"
+const DEFAULT_CANVAS_FILL: Fill = "solid"
 const DEFAULT_CANVAS_STROKE_WIDTH:StrokeWidth = "med"
 const DEFAULT_CANVAS_STROKESTYLE:StrokeStyle = "solid"
 const DEFAULT_CANVAS_SLOPPINESS: Sloppiness =  "med" 

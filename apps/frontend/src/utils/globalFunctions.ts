@@ -1,28 +1,25 @@
-import { nanoid } from "nanoid"
-import { useDraftShapeStore, useShapeStore, useTextToolStore, useTransformationToolStore } from "./state"
-import getStroke from "perfect-freehand"
-
-import rough from 'roughjs'
-import { getCanvas, getContext, getRoughCanvas, getText } from "./canvasEngine";
-import { DraftShape, freeHandPoints, Point, Shape, ToolEventHandlers } from "./types";
-import { RoughCanvas } from "roughjs/bin/canvas";
+import { useDraftShapeStore, useShapeStore, useTextEditorStore, useTransformationToolStore } from "./state"
+import { getCanvas, getContext, getRoughCanvas } from "./canvasEngine";
 import { drawRect } from "./helpers/rectTool";
 import { drawEllipse } from "./helpers/ellipseTool";
 import { drawDiamond } from "./helpers/diamondTool";
 import { drawLine } from "./helpers/lineTool";
 import { drawFreeHand } from "./helpers/freeDrawTool";
 import { drawArrow } from "./helpers/arrowTool";
-import { drawText } from "./helpers/textTool";
-
-let draftShape: DraftShape| null = null;  
+import { Shape } from "./types";
+import { drawText } from "../component/TextArea";
 
 export function worldToScreen(x:number, y:number){
+
     const {cameraX, cameraY, scale} = useTransformationToolStore.getState();
     const screenX = (x - cameraX) * scale;
     const screenY = (y - cameraY) * scale;
+
     return {screenX, screenY}
 }
+
 export function screenToWorld(x:number, y:number){
+
     const {cameraX, cameraY, scale} = useTransformationToolStore.getState();
     const worldX = (x / scale) + cameraX;
     const worldY = (y / scale) + cameraY;
@@ -48,6 +45,7 @@ export function zoomIn(){
 }
 
 export function zoomOut(){
+    
     const {screenCenterX, screenCenterY, scale, minScale, transformCameraandScale} = useTransformationToolStore.getState() 
     
     const {worldX, worldY} = screenToWorld(screenCenterX, screenCenterY)
@@ -63,34 +61,27 @@ export function zoomOut(){
     transformCameraandScale(newCameraX, newCameraY , newScale)
 }
 
-export function handleSelection():ToolEventHandlers{
-    return {
-       onMouseDown(e, canvas, ctx, rc) {
-           
-       },
-       onMouseMove(e, canvas, ctx, rc) {
-           
-       },
-       onMouseUp(e, canvas, ctx, rc) {
-           
-       },
-    }
+export function getStrokeType(stroke:string, scale:number){
+    if(stroke === "solid"){
+        return []
+    }else if(stroke === "dashed"){
+        return [10 * scale, 6 * scale]
+    } else return [1 * scale, 6 * scale]
 }
 
 let needsRender = false;
 
-function clearCanvas(){
+export function clearCanvas(){
     const canvas = getCanvas();
     const ctx = getContext();
     const rc = getRoughCanvas();
-    const {isTyping, startPoints } = useTextToolStore.getState()
+    const {isEditing, x, y } = useTextEditorStore.getState()
     const shapes = useShapeStore.getState().shapes
     const draftShape = useDraftShapeStore.getState().draftShape
     ctx.clearRect(0,0,canvas.width, canvas.height)
 
 
     shapes.map((shape:Shape) => {
-
         switch (shape.type) {
             case "rect":
                 drawRect(shape, rc)
@@ -116,17 +107,10 @@ function clearCanvas(){
         } 
     })
 
-    if(isTyping){
-        const text = getText()
-        const {screenX, screenY} = worldToScreen(startPoints[0], startPoints[1])
-        text.style.left = `${screenX}px`
-        text.style.top = `${screenY}px`
-    }
-
     if(draftShape){
         switch (draftShape.type) {
             case "rect":
-            drawRect(draftShape, rc)
+                drawRect(draftShape, rc)
             break;
             case "ellipse":
                 drawEllipse(draftShape, rc)
@@ -148,13 +132,12 @@ function clearCanvas(){
 }
 
 export function reqRender(){
-
     if(needsRender) return;
-
     needsRender = true
-
     requestAnimationFrame(() => {
         needsRender = false
         clearCanvas()
     })
 }
+
+

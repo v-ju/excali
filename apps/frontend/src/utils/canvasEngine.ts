@@ -1,5 +1,5 @@
 import { RoughCanvas } from "roughjs/bin/canvas";
-import { useCurrentToolStore, useDraftShapeStore, useShapeStore, useToolOptionState, useTransformationToolStore } from "./state";
+import { useCurrentToolStore, useDraftShapeStore, useShapeStore, useTextEditorStore, useToolOptionState, useTransformationToolStore } from "./state";
 import { reqRender } from "./globalFunctions";
 import { shallow } from "zustand/shallow";
 import { themes } from "./theme";
@@ -9,13 +9,13 @@ let ctx: CanvasRenderingContext2D | null = null;
 let rc: RoughCanvas | null = null;
 let txt: HTMLTextAreaElement | null = null;
 
-export function initCanvasEngine(c: HTMLCanvasElement, context2D: CanvasRenderingContext2D, roughCanvas: RoughCanvas,textRef: HTMLTextAreaElement ){
+export function initCanvasEngine(c: HTMLCanvasElement, context2D: CanvasRenderingContext2D, roughCanvas: RoughCanvas,){
     const unsubscribers: Array<() => void> = [];
 
     canvas = c;
     ctx = context2D;
     rc = roughCanvas;
-    txt = textRef;
+    
 
     unsubscribers.push(useToolOptionState.subscribe(
         (state) => state.mode,
@@ -52,6 +52,12 @@ export function initCanvasEngine(c: HTMLCanvasElement, context2D: CanvasRenderin
         }
     ))
 
+    unsubscribers.push(useTextEditorStore.subscribe(
+        (state) => [state.isEditing, state.editingId, state.value],
+        () => {reqRender()},
+        { equalityFn: shallow }
+    ));
+
     const tool = useCurrentToolStore.getState().currentTool
     if(tool !== "selection" ){
         canvas.style.cursor === "crosshair"
@@ -61,7 +67,6 @@ export function initCanvasEngine(c: HTMLCanvasElement, context2D: CanvasRenderin
 
 export function getCanvas(){
     if(!canvas) throw new Error('Canvas not initialized');
-    
     return canvas
 }
 
@@ -77,11 +82,11 @@ export function getRoughCanvas(){
     return rc;
 }
 
-export function getText(){
-    if(!txt) throw new Error('FocusText ref not initialized');
+// export function getText(){
+//     if(!txt) throw new Error('FocusText ref not initialized');
     
-    return txt
-}
+//     return txt
+// }
 
 function getState(){
     const {cameraX, cameraY, scale} = useTransformationToolStore.getState()

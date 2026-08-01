@@ -1,4 +1,4 @@
-    export const strokePalette = {
+export const strokePalette = {
   light: {
     s1: "#1e1e1e",
     s2: "#e03132",
@@ -17,7 +17,7 @@
 
 export const canvasPalette = {
     light: {
-        c1:  "#ffffff",
+        c1: "#ffffff",
         c2: "#f8f9fa",
         c3: "#f5faff",
         c4: "#fffce8",
@@ -34,20 +34,21 @@ export const canvasPalette = {
 
 export const fillColorPalette = {
     light: {
-        c1: null,
+        c1: "none",
         c2: "#ffc9c9",
         c3: "#b3f2bb",
         c4: "#a5d8ff",
         c5: "#ffec9a"
     },
     dark: {
-        c1:  null,
+        c1:  "none",
         c2: "#5a2d2d",
         c3: "#003705",
         c4: "#0e3f5f",
         c5: "#342400"
     }
 }
+
 export const lightTheme = {
     canvas: {
         c1:  canvasPalette.light.c1,
@@ -83,15 +84,15 @@ export const darkTheme = {
 } as const
 
 export const strokeWidth = {
-    thin: 0.5,
-    med: 1, 
-    thick: 1.5
+    thin: 1,
+    med: 1.5, 
+    thick: 3
 } as const
 
 export const fill = {
     hachure:"hachure" , 
-    crosshatch: "crosshatch",
-    fill: "fill",
+    "cross-hatch": "cross-hatch",
+    solid: "solid",
 } as const
 
 export const strokeStyle = {
@@ -110,7 +111,3 @@ export const themes = {
     light: lightTheme,
     dark: darkTheme
 } as const  
-
-export const newPalette = {
-    
-} as const

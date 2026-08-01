@@ -7,8 +7,8 @@ export default function StrokeWidth() {
     const setStrokeWidth = useToolOptionState(state => state.setStrokeWidth)
     
   return <div>
-    <span className="text-sm font-light ml-1 dark:text-white">Stroke Width</span>
-    <div className="flex *:mx-2 *:my-2">
+    <span className="text-xs font-light ml-1 dark:text-white">Stroke Width</span>
+    <div className="flex *:mx-1 *:my-1">
         <button className={`palette-btn-base ${strokeKey === "thin" ? "palette-btn-active" : "palette-btn-inactive "}`} onClick={() => setStrokeWidth("thin")}>
             <ThinStroke className="palette-icon"/>
         </button>

@@ -1,8 +1,7 @@
 
-import {  handleSelection, screenToWorld } from './utils/globalFunctions';
+import { screenToWorld } from './utils/globalFunctions';
 import { useCurrentToolStore, useTransformationToolStore } from './utils/state';
 import { getCanvas, getContext, getRoughCanvas } from './utils/canvasEngine';
-import { Tool, ToolEventHandlers } from './utils/types';
 import { RectTool } from './utils/helpers/rectTool';
 import { EllipseTool } from './utils/helpers/ellipseTool';
 import { DiamondTool } from './utils/helpers/diamondTool';
@@ -10,9 +9,11 @@ import { LineTool } from './utils/helpers/lineTool';
 import { ArrowTool } from './utils/helpers/arrowTool';
 import { FreeDrawTool } from './utils/helpers/freeDrawTool';
 import { TextTool } from './utils/helpers/textTool';
+import { Tool, ToolEventHandlers } from './utils/types';
+import {  handleDoubleClick, SelectionTool } from './utils/helpers/selectionTool';
 
 const toolFunction:Record<Tool, ToolEventHandlers> = {
-    "selection" : handleSelection(),
+    "selection" : SelectionTool(),
     "rect" : RectTool(),
     "ellipse" : EllipseTool(),
     "diamond" : DiamondTool(),
@@ -24,7 +25,7 @@ const toolFunction:Record<Tool, ToolEventHandlers> = {
 }
 
 export function initDraw(){
-    
+    console.count("initDraw");
     const canvas = getCanvas()
     const ctx = getContext()
     const rc = getRoughCanvas()
@@ -60,6 +61,8 @@ export function initDraw(){
         }
         
     },{passive: false})
+
+    canvas.addEventListener("dblclick", handleDoubleClick);
 
     canvas.addEventListener("mousedown", (e) => {
         const currentTool  = useCurrentToolStore.getState().currentTool

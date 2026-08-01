@@ -1,10 +1,9 @@
 import { nanoid } from "nanoid";
-import { screenToWorld, worldToScreen } from "../globalFunctions";
-import { useDraftShapeStore, useShapeStore, useTransformationToolStore } from "../state";
-import { DraftShape, Shape, ToolEventHandlers } from "../types";
+import { clearCanvas, getStrokeType, screenToWorld, worldToScreen } from "../globalFunctions";
+import { useCurrentToolStore, useDraftShapeStore, useShapeStore, useToolOptionState, useTransformationToolStore } from "../state";
 import { RoughCanvas } from "roughjs/bin/canvas";
-import rough from 'roughjs'
-
+import { DraftShape, Options, Shape, ToolEventHandlers } from "../types";
+import { strokeWidth as stroke, sloppiness as roughness , strokeStyle as strokeType, strokePalette} from "../theme";
 
 export function LineTool():ToolEventHandlers{
     let isDrawing = false;
@@ -27,15 +26,18 @@ export function LineTool():ToolEventHandlers{
             if(!isDrawing) return
             
             const {worldX, worldY} = screenToWorld(e.clientX, e.clientY)
+            const {strokeColor, strokeWidth, strokeStyle, sloppiness} = useToolOptionState.getState()
+            const mode = useToolOptionState.getState().mode
 
             draftShape = {
                 type: "line",
                 startPoint: [worldStartX, worldStartY],
                 endPoint: [worldX , worldY],
                 seed,
-                roughness: 0.5,
-                strokeWidth: 1,
-                strokeColor: "black"       
+                roughness: roughness[sloppiness],
+                strokeWidth: stroke[strokeWidth],
+                strokeColor: strokePalette[mode][strokeColor],
+                strokeStyle:  strokeType[strokeStyle]       
             }
 
             setDraftShape(draftShape)
@@ -43,8 +45,12 @@ export function LineTool():ToolEventHandlers{
         },
 
         onMouseUp(e, canvas, ctx, rc) {
+
             isDrawing = false
+            
             const {worldX, worldY} = screenToWorld(e.clientX, e.clientY)
+            const {strokeColor, strokeWidth, strokeStyle, sloppiness} = useToolOptionState.getState()
+            const mode = useToolOptionState.getState().mode
 
             const finalShape:Shape = {
                 id: nanoid(6),
@@ -52,32 +58,36 @@ export function LineTool():ToolEventHandlers{
                 startPoint: [worldStartX, worldStartY],
                 endPoint: [worldX, worldY],
                 seed,
-                roughness: 0.5,
-                strokeWidth: 1,
-                strokeColor: "black"      
+                roughness: roughness[sloppiness],
+                strokeWidth: stroke[strokeWidth],
+                strokeColor: strokePalette[mode][strokeColor],
+                strokeStyle:  strokeType[strokeStyle]      
             }
 
+            clearCanvas()
             addShape(finalShape)
             clearDraftShape()
+            useCurrentToolStore.getState().setTool("selection")
         }
     }
 }
 
 export function drawLine(shape:Shape | DraftShape, rc: RoughCanvas){
     if(!shape || shape.type !== "line") return
-    const generator = rough.generator()
     const startPointScreen = worldToScreen(shape.startPoint[0], shape.startPoint[1])
     const endPointScreen = worldToScreen(shape.endPoint[0], shape.endPoint[1])
     const scale = useTransformationToolStore.getState().scale
+    const options:Options = {
+        seed: shape.seed,
+        roughness: shape.roughness,
+        strokeWidth: shape.strokeWidth * scale,
+        stroke: shape.strokeColor,
+        strokeLineDash: getStrokeType(shape.strokeStyle, scale),
+    };
 
-    const drawable = generator.linearPath([
+    rc.linearPath([
         [startPointScreen.screenX , startPointScreen.screenY ],
         [endPointScreen.screenX , endPointScreen.screenY ]
-    ],{seed: shape.seed, 
-        roughness: shape.roughness, 
-        strokeWidth: shape.strokeWidth * scale,
-        stroke: shape.strokeColor
-    })
+    ], options)
     
-    rc.draw(drawable)
 }

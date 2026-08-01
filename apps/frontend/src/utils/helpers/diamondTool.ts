@@ -1,9 +1,9 @@
 import { nanoid } from "nanoid";
-import { screenToWorld, worldToScreen } from "../globalFunctions";
-import { useDraftShapeStore, useShapeStore, useTransformationToolStore } from "../state";
-import { DraftShape, Shape, ToolEventHandlers } from "../types";
+import { clearCanvas, getStrokeType, screenToWorld, worldToScreen } from "../globalFunctions";
+import { useCurrentToolStore, useDraftShapeStore, useShapeStore, useToolOptionState, useTransformationToolStore } from "../state";
 import { RoughCanvas } from "roughjs/bin/canvas";
-import rough from 'roughjs'
+import { strokeWidth as stroke, sloppiness as roughness , strokeStyle as strokeType, strokePalette, fillColorPalette} from "../theme";
+import { DraftShape, Options, Shape, ToolEventHandlers } from "../types";
 
 
 export function DiamondTool():ToolEventHandlers{
@@ -26,7 +26,8 @@ export function DiamondTool():ToolEventHandlers{
         onMouseMove(e, canvas, ctx, rc) {
             if(!isDrawing) return
             const {worldX, worldY} = screenToWorld(e.clientX, e.clientY)
-
+            const {strokeColor, fill, strokeWidth, strokeStyle, sloppiness, fillColor} = useToolOptionState.getState()
+            const mode = useToolOptionState.getState().mode
             draftShape = {
                 type : "diamond",
                 top : [worldStartX + (worldX- worldStartX)/2, worldStartY], 
@@ -34,9 +35,12 @@ export function DiamondTool():ToolEventHandlers{
                 bottom: [worldStartX + (worldX- worldStartX) /2, worldStartY + (worldY - worldStartY)] ,
                 right: [worldStartX + worldX- worldStartX, worldStartY + ( worldY - worldStartY)/2],
                 seed,
-                roughness: 0.5,
-                strokeWidth: 1,
-                strokeColor: "black"    
+                roughness: roughness[sloppiness],
+                strokeWidth: stroke[strokeWidth],
+                strokeColor: strokePalette[mode][strokeColor],
+                strokeStyle: strokeType[strokeStyle] ,
+                fillColor: fillColorPalette[mode][fillColor],
+                filltype: fill  
             }
             setDraftShape(draftShape)
             
@@ -46,7 +50,10 @@ export function DiamondTool():ToolEventHandlers{
 
             isDrawing = false
             const {worldX, worldY} = screenToWorld(e.clientX, e.clientY)
-           
+            const {strokeColor, fill, strokeWidth, strokeStyle, sloppiness, fillColor} = useToolOptionState.getState()
+            console.log(strokeColor)
+            const mode = useToolOptionState.getState().mode
+
             const finalShape:Shape = {
                 id: nanoid(6),
                 type: "diamond",
@@ -55,35 +62,50 @@ export function DiamondTool():ToolEventHandlers{
                 bottom: [worldStartX + (worldX - worldStartX) / 2, worldStartY + (worldY - worldStartY)],
                 left: [worldStartX, worldStartY + (worldY - worldStartY) /2],
                 seed,
-                roughness: 0.5,
-                strokeWidth: 1,
-                strokeColor: "black" 
+                roughness: roughness[sloppiness],
+                strokeWidth: stroke[strokeWidth],
+                strokeColor: strokePalette[mode][strokeColor],
+                strokeStyle: strokeType[strokeStyle] ,
+                fillColor: fillColorPalette[mode][fillColor],
+                filltype: fill
             }
-
-            addShape(finalShape)
-            clearDraftShape()
             
+            clearCanvas()
+            addShape(finalShape)
+            clearDraftShape()            
+            useCurrentToolStore.getState().setTool("selection")
         }
     }
 }
 
 export function drawDiamond(shape:Shape | DraftShape, rc:RoughCanvas){
     if(!shape || shape.type !== "diamond") return
+
     const scale = useTransformationToolStore.getState().scale
-    const generator = rough.generator()
+
     const top = worldToScreen(shape.top[0], shape.top[1])
     const right = worldToScreen(shape.right[0], shape.right[1])
     const bottom = worldToScreen(shape.bottom[0], shape.bottom[1])
     const left = worldToScreen(shape.left[0], shape.left[1])
 
-    const drawable = generator.polygon([
+    const options:Options = {
+        seed: shape.seed,
+        roughness: shape.roughness,
+        strokeWidth: shape.strokeWidth * scale,
+        stroke: shape.strokeColor,
+        strokeLineDash: getStrokeType(shape.strokeStyle, scale),
+    };
+
+    if (shape.fillColor !== "none") {
+        options.fill = shape.fillColor;
+        options.fillStyle = shape.filltype;
+    }
+
+    rc.polygon([
         [top.screenX, top.screenY],
         [right.screenX, right.screenY],
         [bottom.screenX, bottom.screenY],
         [left.screenX, left.screenY]
-    ],{ seed: shape.seed, roughness: shape.roughness, 
-        strokeWidth: shape.strokeWidth * scale,
-        stroke: shape.strokeColor})
-    rc.draw(drawable)
+    ], options)
 
 }

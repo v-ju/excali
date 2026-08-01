@@ -7,8 +7,8 @@ export default function StrokeStyle() {
 
   return( 
     <div>
-        <span className="text-sm font-light ml-1 dark:text-white">Stroke Style</span>
-        <div className="flex *:mx-2 *:my-2">
+        <span className="text-xs font-light ml-1 dark:text-white">Stroke Style</span>
+        <div className="flex *:mx-1 *:my-1">
             
             <button className={`palette-btn-base ${strokeStyleKey === "solid" ? "palette-btn-active" : "palette-btn-inactive"}`} onClick={() => setStrokeStyle("solid")}>
                 <Solid className="palette-icon"/>

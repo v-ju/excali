@@ -10,10 +10,10 @@ export default function Zoom() {
 
   const {reset} = useTransformationToolStore.getState()
 
-  const iconBaseClass = "palette-btn-inactive dark:text-white text-black border-none flex justify-center items-center h-9 w-10"
+  const iconBaseClass = "palette-btn-inactive dark:text-white text-black border-none flex justify-center items-center h-9 w-10 max-md:h-6 max-md:w-7"
   
   return (
-    <div className="absolute bottom-10 left-4 ">
+    <div className="absolute bottom-5 max-md:bottom-3 left-4 ">
       <div className="flex shadow-2xl ">
 
           <button className={`${iconBaseClass} rounded-l-sm `} onClick={zoomIn}>
@@ -21,7 +21,7 @@ export default function Zoom() {
           </button>
 
           <div className="px-2 bg-btn-light-primary dark:bg-btn-dark-primary flex" onClick={reset}>
-            <button className="dark:text-white cursor-pointer text-black font-light">{scale}%</button>
+            <button className="dark:text-white cursor-pointer text-black font-light max-md:text-xs">{scale}%</button>
           </div>
 
           <button className={`${iconBaseClass} rounded-r-sm`} onClick={zoomOut}>

@@ -1,7 +1,7 @@
 import { Square } from 'lucide-react'
 import { useToolOptionState } from '../../utils/state'
 import { strokePalette } from '../../utils/theme'
-import { StrokeColor } from '../../utils/types'
+import { StrokeColor } from '../../utils/helpers/types'
 
 
 
@@ -20,7 +20,7 @@ return <div>
                     const isActive = key === strokeKey
                     return (
                         <button key={key} onClick={() => setStrokeColor(key as StrokeColor )} style={{ backgroundColor: color }} className={`border-none rounded ${isActive ? "ring-1 ring-blue-500" : ""} cursor-pointer`}>
-                            <Square size={25} strokeWidth={0}/>
+                            <Square size={20} strokeWidth={0}/>
                         </button>
                     )
                 })}

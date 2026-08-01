@@ -9,7 +9,7 @@ export default function Sloppiness() {
   return (
     <div>
         <span className="text-xs font-light ml-1 dark:text-white">Sloppiness</span>
-        <div className="flex *:mx-2 *:my-2">
+        <div className="flex *:mx-1 *:my-1">
 
             <button className={`palette-btn-base ${currentSlop === "light" ? "palette-btn-active" : "palette-btn-inactive"}`} onClick={() => setSloppiness("light")}>
                 <LightSlop className="palette-icon"/>

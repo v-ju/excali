@@ -48,6 +48,16 @@ export type StrokeStyle = keyof typeof strokeStyle
 
 export type Sloppiness = keyof typeof sloppiness
 
+export type Options = {
+    seed: number,
+    roughness: number,
+    strokeWidth: number,
+    stroke: string,
+    strokeLineDash: number[],
+    fill?: string,
+    fillStyle?: string
+}
+
 export type Shape = {
     id: string,
     type: "rect",
@@ -58,7 +68,10 @@ export type Shape = {
     seed: number,
     roughness: number,
     strokeWidth: number,
-    strokeColor: string
+    strokeColor: string,
+    strokeStyle: string,
+    fillColor: string,
+    filltype: string
 } | {
     id: string,
     type: "ellipse",
@@ -71,7 +84,10 @@ export type Shape = {
     seed: number,
     roughness: number,
     strokeWidth: number,
-    strokeColor: string
+    strokeColor: string,
+    strokeStyle: string,
+    fillColor: string,
+    filltype: string
 } | {
     id: string,
     type: "diamond",
@@ -82,17 +98,20 @@ export type Shape = {
     seed: number,
     roughness: number,
     strokeWidth: number,
-    strokeColor: string     
+    strokeColor: string,
+    strokeStyle: string,
+    fillColor: string,
+    filltype: string     
 } | {
     id: string,
     type: "line",
     startPoint: Point,
-    //midPoint: Point
     endPoint: Point,   
     seed: number,
     roughness: number,
     strokeWidth: number,
-    strokeColor: string    
+    strokeColor: string,
+    strokeStyle: string,   
 } | {
     id: string,
     type: "arrow",
@@ -104,13 +123,14 @@ export type Shape = {
     seed: number,
     roughness: number,
     strokeWidth: number,
-    strokeColor: string 
+    strokeColor: string,
+    strokeStyle: string,
 } | {
     id: string,
     type: "freeHand",
     startPoint: Point,
     points: freeHandPoints,
-    unifiedStrokes: string,
+    svgPath? : string,                                    
     seed: number,
     fill: string,
     fillStyle: string,
@@ -122,6 +142,7 @@ export type Shape = {
     type: "text",
     x:number,
     y:number,
+    color: string,
     text: string,
     width: number,
     height: number,
@@ -152,14 +173,34 @@ export type toolState = {
 export type shapeState = {
     shapes : Shape[] | [],
     addShape : (shape: Shape) => void
+    updateShape(id:string, updater: (shape:Shape) => Shape): void,
+    findShape: (id: string) => Shape | undefined;
+    removeShape: (id: string) => void;
 }
 
 export type TextState = {
-    startPoints:Point 
-    isTyping : boolean,
-    setIsTyping: (boolValue : boolean) => void
+    isEditing: boolean;
+    editingId: string | null;
+    x: number;
+    y: number;
+    value: string;
+    color: string
+    createText: (x:number, y: number, color:string) => void,
+    edit: (id: string, x: number, y: number, text: string, color:string) => void,
+    setValue: (text: string) => void,
+    stop: () => void
 }
 
+export type DragState = {
+    active: {
+        shapeId: string;
+        startMouse: Point;
+        shape:Shape
+    } | null;
+
+    startDrag(shapeId: string, startMouse:Point, shape:Shape): void;
+    stopDrag(): void;
+}
 export type PanZoomState = {
     isPanning : boolean,
     setIsPanning: (bool : boolean) => void

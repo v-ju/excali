@@ -1,9 +1,9 @@
 import { nanoid } from "nanoid";
-import { screenToWorld, worldToScreen } from "../globalFunctions";
-import { useDraftShapeStore, useShapeStore, useTransformationToolStore } from "../state";
-import { DraftShape, Shape, ToolEventHandlers } from "../types";
+import { clearCanvas, getStrokeType, screenToWorld, worldToScreen } from "../globalFunctions";
+import { useCurrentToolStore, useDraftShapeStore, useShapeStore, useToolOptionState, useTransformationToolStore } from "../state";
 import { RoughCanvas } from "roughjs/bin/canvas";
-import rough from 'roughjs'
+import { DraftShape, Options, Shape, ToolEventHandlers } from "../types";
+import { strokeWidth as stroke, sloppiness as roughness , strokeStyle as strokeType, strokePalette, fillColorPalette} from "../theme";
 
 export function EllipseTool():ToolEventHandlers{
     let isDrawing = false;
@@ -12,6 +12,7 @@ export function EllipseTool():ToolEventHandlers{
     const addShape = useShapeStore.getState().addShape
     let seed = 0;
     let draftShape:DraftShape
+
     return {
        onMouseDown(e, canvas, ctx, rc) {
             isDrawing = true;
@@ -23,6 +24,8 @@ export function EllipseTool():ToolEventHandlers{
        onMouseMove(e, canvas, ctx, rc) {
             if(!isDrawing) return
             const {worldX, worldY} = screenToWorld(e.clientX, e.clientY)           
+            const {strokeColor, fill, strokeWidth, strokeStyle, sloppiness, fillColor} = useToolOptionState.getState()
+            const mode = useToolOptionState.getState().mode
 
             draftShape = {
                 type: "ellipse",
@@ -33,18 +36,24 @@ export function EllipseTool():ToolEventHandlers{
                 width: worldX - worldStartX,
                 height: worldY - worldStartY,
                 seed,
-                roughness: 0.5,
-                strokeWidth: 1,
-                strokeColor: "black"
+                roughness: roughness[sloppiness],
+                strokeWidth: stroke[strokeWidth],
+                strokeColor: strokePalette[mode][strokeColor],
+                strokeStyle: strokeType[strokeStyle],
+                fillColor:  fillColorPalette[mode][fillColor],
+                filltype: fill
             }
             setDraftShape(draftShape)
             
        },
 
        onMouseUp(e, canvas, ctx, rc) {
+
             isDrawing = false;
             const {worldX, worldY} = screenToWorld(e.clientX, e.clientY)
- 
+            const {strokeColor, fill, strokeWidth, strokeStyle, sloppiness, fillColor} = useToolOptionState.getState()
+            const mode = useToolOptionState.getState().mode
+
             const finalShape:Shape = {
                 id: nanoid(6),
                 type : "ellipse",
@@ -55,26 +64,40 @@ export function EllipseTool():ToolEventHandlers{
                 width: worldX - worldStartX,
                 height: worldY - worldStartY,
                 seed,
-                roughness: 0.5,
-                strokeWidth: 1,
-                strokeColor: "black"
+                roughness: roughness[sloppiness],
+                strokeWidth: stroke[strokeWidth],
+                strokeColor: strokePalette[mode][strokeColor],
+                strokeStyle: strokeType[strokeStyle],
+                fillColor:  fillColorPalette[mode][fillColor],
+                filltype: fill
             }
+            
+            clearCanvas()
             addShape(finalShape)
             clearDraftShape()
-           
+            useCurrentToolStore.getState().setTool("selection")
        },
     }
 }
 
 export function drawEllipse(shape:Shape | DraftShape, rc:RoughCanvas){
     if(!shape || shape.type !== "ellipse") return
-    const scale = useTransformationToolStore.getState().scale
-    const generator = rough.generator()
+    const scale = useTransformationToolStore.getState().scale    
     const {screenX, screenY} = worldToScreen(shape.centerX, shape.centerY)
-    const drawable = generator.ellipse(screenX , screenY, shape.width * scale, shape.height * scale, {seed: shape.seed, 
-        roughness: shape.roughness, 
+
+    const options:Options = {
+        seed: shape.seed,
+        roughness: shape.roughness,
         strokeWidth: shape.strokeWidth * scale,
-        stroke: shape.strokeColor
-    })
-    rc.draw(drawable)
+        stroke: shape.strokeColor,
+        strokeLineDash: getStrokeType(shape.strokeStyle, scale),
+    };
+
+    if (shape.fillColor != "none") {
+        options.fill = shape.fillColor;
+        options.fillStyle = shape.filltype;
+    }
+
+    rc.ellipse(screenX , screenY, shape.width * scale, shape.height * scale, options)
+
 }

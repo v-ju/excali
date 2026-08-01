@@ -1,23 +1,36 @@
 import { nanoid } from "nanoid";
-import { screenToWorld, worldToScreen } from "../globalFunctions";
-import { useDraftShapeStore, useShapeStore, useTransformationToolStore } from "../state";
-import { DraftShape, freeHandPoints, Shape, ToolEventHandlers } from "../types";
+import { clearCanvas, screenToWorld, worldToScreen } from "../globalFunctions";
+import { useCurrentToolStore, useDraftShapeStore, useShapeStore, useToolOptionState, useTransformationToolStore } from "../state";
 import { RoughCanvas } from "roughjs/bin/canvas";
-import rough from 'roughjs'
 import getStroke from "perfect-freehand";
-import polygonClipping from 'polygon-clipping';
+import { DraftShape, freeHandPoints, Shape, ToolEventHandlers } from "../types";
+import { strokeWidth as stroke, sloppiness as roughness, strokePalette} from "../theme";
+import { getContext } from "../canvasEngine";
 
+function getSvgPathFromStroke(stroke:number[][]) {
+    if (!stroke.length) return "";
 
-function getUnifiedStrokes(arr:freeHandPoints, scale:number){
+    const [firstX, firstY] = stroke[0]!;
 
-    const strokePoints = getStroke(arr, {size: 6 * scale ,thinning: 0 ,streamline: 0.5, smoothing: 0.5, easing: (t) => t, simulatePressure: true, last: true})
+    const d = stroke.reduce(
+        (acc, [x, y], i, arr) => {
+            const [nextX, nextY] = arr[(i + 1) % arr.length]!;
+            
+            acc.push(
+                x!,
+                y!,
+                (x! + nextX!) / 2,
+                (y! + nextY!) / 2
+            );
 
-    const unified = polygonClipping.union([strokePoints as freeHandPoints])
+            return acc;
+        },
+        ["M", firstX, firstY, "Q"] as (string | number)[]
+    );
 
-    const unifiedStrokePath = unified.map(poly => 
-        poly.map(ring => ring.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p[0]} ${p[1]}`).join(' ')).join(' ') + ' Z').join(' ');
+    d.push("Z");
 
-    return unifiedStrokePath
+    return d.join(" ");
 }
 
 export function FreeDrawTool():ToolEventHandlers{
@@ -46,26 +59,32 @@ export function FreeDrawTool():ToolEventHandlers{
             const {worldX, worldY} = screenToWorld(e.clientX, e.clientY)
     
             pointsArray.push([worldX, worldY])
-                
-            if(pointsArray.length > 1){
-                ctx.beginPath()
-                ctx.moveTo(worldX, worldY)
-                ctx.lineTo(worldX, worldY)
-                ctx.fill() 
-                unifiedStrokes = getUnifiedStrokes(pointsArray, scale) 
+
+            const last = pointsArray.at(-1);
+
+            if (
+                !last ||
+                Math.hypot(
+                    worldX - last[0],
+                    worldY - last[1]
+                ) > 1
+            ) {
+                pointsArray.push([worldX, worldY]);
             }
+
+            const {strokeColor, strokeWidth, sloppiness} = useToolOptionState.getState()
+            const mode = useToolOptionState.getState().mode   
 
             draftShape = {
                 type: "freeHand",
                 startPoint:[worldStartX, worldStartY],
                 points:pointsArray,
-                unifiedStrokes,
-                fill: "pink",
+                seed,
+                roughness: roughness[sloppiness],
+                strokeWidth : stroke[strokeWidth],
+                fill: strokePalette[mode][strokeColor],
                 fillStyle:"solid", 
-                stroke: "transparent",
-                roughness: 0,
-                strokeWidth : 0.1,
-                seed
+                stroke: "transparent"                
             }
             setDraftShape(draftShape)
         },
@@ -73,47 +92,67 @@ export function FreeDrawTool():ToolEventHandlers{
         onMouseUp(e, canvas, ctx, rc) {
             isDrawing = false
 
+            const {strokeColor, strokeWidth, sloppiness} = useToolOptionState.getState()
+            const mode = useToolOptionState.getState().mode   
+
             const finalShape:Shape = {
                 id: nanoid(6),
                 type: "freeHand",
                 startPoint: [worldStartX, worldStartY],
                 points: pointsArray,
-                unifiedStrokes,
-                fill: "pink",
+                seed,
+                roughness: roughness[sloppiness],
+                strokeWidth : stroke[strokeWidth],
+                fill: strokePalette[mode][strokeColor],
                 fillStyle:"solid", 
-                stroke: "transparent",
-                roughness: 0,
-                strokeWidth : 0.1,
-                seed
+                stroke: "transparent"
             }
+            clearCanvas()
             addShape(finalShape)
             clearDraftShape()
             pointsArray = []
+            useCurrentToolStore.getState().setTool("selection")
         }
     }
 }
 
 export function drawFreeHand(shape: Shape | DraftShape, rc:RoughCanvas){
     if(!shape || shape.type !== "freeHand") return
-    const pointsArray = shape.points
-    const generator = rough.generator()
-    let screenPointsArray:freeHandPoints = [];
     const scale = useTransformationToolStore.getState().scale
-    
-    pointsArray.forEach((pointArray) => {
-        const {screenX, screenY} = worldToScreen(pointArray[0], pointArray[1])
-        screenPointsArray.push([screenX , screenY])
-    })
+    const ctx = getContext()
 
-    const unifiedStrokes = getUnifiedStrokes(screenPointsArray, scale)
+    if ("svgPath" in shape && shape.svgPath) {
+        rc.path(shape.svgPath, {
+            fill: shape.fill,
+            fillStyle: shape.fillStyle,
+            stroke: shape.stroke,
+            strokeWidth: shape.strokeWidth,
+            roughness: shape.roughness,
+            seed: shape.seed,
+        });
 
-    const drawable = generator.path(unifiedStrokes, {fill: shape.fill,
-        fillStyle:shape.fillStyle, 
-        stroke: shape.stroke,
-        roughness: shape.roughness,
-        strokeWidth : shape.strokeWidth ,
-        seed: shape.seed}
-    )
+        return;
+    }
 
-    rc.draw(drawable)
+    const screenPoints = shape.points.map(([x, y]) => {
+        const { screenX, screenY } = worldToScreen(x, y);
+
+        return [screenX, screenY] as [number, number];
+    });
+
+    const stroke = getStroke(screenPoints, {
+        size: shape.strokeWidth * 3 * scale,
+        thinning: 0.5,
+        streamline: 0.4,
+        smoothing: 0.6,
+        simulatePressure: true,
+    });
+
+    const path = getSvgPathFromStroke(stroke)
+
+    ctx.fillStyle = shape.fill;
+
+    const p = new Path2D(path);
+
+    ctx.fill(p);
 }
