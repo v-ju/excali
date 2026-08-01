@@ -1,6 +1,6 @@
 
 import { screenToWorld } from './utils/globalFunctions';
-import { useCurrentToolStore, useTransformationToolStore } from './utils/state';
+import { useCurrentToolStore, useHistoryStore, useShapeStore, useTransformationToolStore } from './utils/state';
 import { getCanvas, getContext, getRoughCanvas } from './utils/canvasEngine';
 import { RectTool } from './utils/helpers/rectTool';
 import { EllipseTool } from './utils/helpers/ellipseTool';
@@ -11,6 +11,7 @@ import { FreeDrawTool } from './utils/helpers/freeDrawTool';
 import { TextTool } from './utils/helpers/textTool';
 import { Tool, ToolEventHandlers } from './utils/types';
 import {  handleDoubleClick, SelectionTool } from './utils/helpers/selectionTool';
+import { EraserTool } from './utils/helpers/eraserTool';
 
 const toolFunction:Record<Tool, ToolEventHandlers> = {
     "selection" : SelectionTool(),
@@ -20,12 +21,12 @@ const toolFunction:Record<Tool, ToolEventHandlers> = {
     "line" : LineTool(),
     "arrow" : ArrowTool(),
     "freeHand" : FreeDrawTool(),
-    "text" : TextTool()
-    
+    "text" : TextTool(),
+    "eraser" : EraserTool()
 }
 
 export function initDraw(){
-    console.count("initDraw");
+    
     const canvas = getCanvas()
     const ctx = getContext()
     const rc = getRoughCanvas()
@@ -59,7 +60,7 @@ export function initDraw(){
             const panX = e.deltaX / scale * panSensitivity, panY = e.deltaY / scale * panSensitivity;
             transformCamera(cameraX+panX, cameraY+panY)
         }
-        
+        useHistoryStore.getState().pushSnapshot();
     },{passive: false})
 
     canvas.addEventListener("dblclick", handleDoubleClick);

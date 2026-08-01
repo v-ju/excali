@@ -1,6 +1,6 @@
 import { getCanvas } from "../canvasEngine";
 import { screenToWorld } from "../globalFunctions";
-import { useDragStore, useShapeStore, useTextEditorStore, useTransformationToolStore } from "../state";
+import { useDragStore, useHistoryStore, useShapeStore, useTextEditorStore, useTransformationToolStore } from "../state";
 import { Point, Shape, ToolEventHandlers } from "../types";
 
 export function SelectionTool():ToolEventHandlers{
@@ -32,6 +32,7 @@ export function SelectionTool():ToolEventHandlers{
         },
         onMouseUp(e, canvas, ctx, rc) {
             useDragStore.getState().stopDrag();
+            useHistoryStore.getState().pushSnapshot();
        },
     }
 }
@@ -95,7 +96,7 @@ export function handleDoubleClick(e: MouseEvent) {
     )
 }
 
-function getElementAtPosition(screenX:number, screenY:number):Shape|undefined{
+export function getElementAtPosition(screenX:number, screenY:number):Shape|undefined{
     const {worldX, worldY} = screenToWorld(screenX, screenY)
     const shapes = useShapeStore.getState().shapes
 

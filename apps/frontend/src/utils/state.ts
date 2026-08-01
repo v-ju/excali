@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { subscribeWithSelector } from 'zustand/middleware';
 import { lightTheme } from './theme';
-import { CanvasColor, DragState, Fill, FillColor, Sloppiness, StrokeColor, StrokeStyle, StrokeWidth, ToolOptionState, type DraftShapeState, type PanZoomState, type shapeState, type TextState, type toolState, type TransformationProps  } from './types';
+import { CanvasColor, CanvasSnapshot, DragState, Fill, FillColor, HistoryState, Sloppiness, StrokeColor, StrokeStyle, StrokeWidth, ToolOptionState, type DraftShapeState, type shapeState, type TextState, type toolState, type TransformationProps  } from './types';
 
 
 export const useCurrentToolStore = create(subscribeWithSelector<toolState>((set) => ({
@@ -103,11 +103,6 @@ export const useTransformationToolStore = create(subscribeWithSelector<Transform
 
 })))
 
-export const usePanZoomStore = create<PanZoomState>((set) => ({
-    isPanning: false,
-    setIsPanning: (bool: boolean) => set(() => ({isPanning : bool}))
-}))
-
 const DEFAULT_STROKE_COLOR: StrokeColor = "s1"
 const DEFAULT_CANVAS_COLOR: CanvasColor = "c1"
 const DEFAULT_CANVAS_FILL: Fill = "solid"
@@ -118,7 +113,7 @@ const DEFAULT_CANVAS_FILL_COLOR: FillColor = "c1"
 
 
 export const useToolOptionState = create(subscribeWithSelector<ToolOptionState>((set) => ({ 
-    mode:"light",
+    mode:"dark",
     setMode: (m) => set(() => ({mode: m})),
 
     theme: lightTheme,
@@ -145,3 +140,83 @@ export const useToolOptionState = create(subscribeWithSelector<ToolOptionState>(
     fillColor: DEFAULT_CANVAS_FILL_COLOR,
     setFillColor: (f) => set({fillColor: f})
 })))
+
+export const useHistoryStore = create<HistoryState>((set, get) => ({
+  history: [
+    {
+      shapes: [],
+      scale: 1,
+      cameraX: 0,
+      cameraY: 0
+    }
+  ],
+  currentIndex: 0,
+  pushSnapshot: () => {
+    const {shapes} = useShapeStore.getState();
+
+    const { scale , cameraX, cameraY} = useTransformationToolStore.getState();
+
+    const snapshot: CanvasSnapshot = { 
+      shapes: structuredClone(shapes), 
+      scale,
+      cameraX,
+      cameraY
+    }
+
+    const { history, currentIndex } = get();
+    const newHistory = history.slice(0, currentIndex + 1);
+    newHistory.push(snapshot);
+
+    set({ history: newHistory, currentIndex: newHistory.length - 1});
+  },
+  
+  undo: () => {
+    console.log("triggered undo");
+    
+    const { currentIndex, history } = get();
+
+    if (currentIndex === 0) return;
+
+    const previousSnapshot = history[currentIndex - 1];
+    if (!previousSnapshot) return;
+
+    useShapeStore.setState({
+        shapes: structuredClone(previousSnapshot.shapes),
+    });
+
+    useTransformationToolStore.setState({
+        scale: previousSnapshot.scale,
+        cameraX: previousSnapshot.cameraX,
+        cameraY: previousSnapshot.cameraY,
+    });
+
+    set({
+        currentIndex: currentIndex - 1,
+    });
+  },
+
+  redo: () => {
+    console.log("triggered redo");
+    const { currentIndex, history } = get();
+
+    if (currentIndex >= history.length - 1) return;
+
+    const nextSnapshot = history[currentIndex + 1];
+    if (!nextSnapshot) return;
+
+    useShapeStore.setState({
+        shapes: structuredClone(nextSnapshot.shapes),
+    });
+
+    useTransformationToolStore.setState({
+        scale: nextSnapshot.scale,
+        cameraX: nextSnapshot.cameraX,
+        cameraY: nextSnapshot.cameraY,
+    });
+
+    set({
+        currentIndex: currentIndex + 1,
+    });
+  }
+
+}))

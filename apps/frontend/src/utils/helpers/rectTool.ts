@@ -1,6 +1,6 @@
 import { nanoid } from "nanoid";
 import { clearCanvas, getStrokeType, screenToWorld, worldToScreen } from "../globalFunctions";
-import { useDraftShapeStore, useShapeStore, useToolOptionState, useTransformationToolStore, useCurrentToolStore } from "../state";
+import { useDraftShapeStore, useShapeStore, useToolOptionState, useTransformationToolStore, useCurrentToolStore, useHistoryStore } from "../state";
 
 import { RoughCanvas } from "roughjs/bin/canvas";
 import { strokeWidth as stroke, sloppiness as roughness , strokeStyle as strokeType, strokePalette, fillColorPalette} from "../theme";
@@ -77,6 +77,7 @@ export function RectTool():ToolEventHandlers{
             addShape(finalShape)
             clearDraftShape()
             useCurrentToolStore.getState().setTool("selection")
+            useHistoryStore.getState().pushSnapshot();
         }
 
     }

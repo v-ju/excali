@@ -1,6 +1,6 @@
 import { nanoid } from "nanoid";
 import { clearCanvas, screenToWorld, worldToScreen } from "../globalFunctions";
-import { useCurrentToolStore, useDraftShapeStore, useShapeStore, useToolOptionState, useTransformationToolStore } from "../state";
+import { useCurrentToolStore, useDraftShapeStore, useHistoryStore, useShapeStore, useToolOptionState, useTransformationToolStore } from "../state";
 import { RoughCanvas } from "roughjs/bin/canvas";
 import getStroke from "perfect-freehand";
 import { DraftShape, freeHandPoints, Shape, ToolEventHandlers } from "../types";
@@ -112,6 +112,7 @@ export function FreeDrawTool():ToolEventHandlers{
             clearDraftShape()
             pointsArray = []
             useCurrentToolStore.getState().setTool("selection")
+            useHistoryStore.getState().pushSnapshot();
         }
     }
 }

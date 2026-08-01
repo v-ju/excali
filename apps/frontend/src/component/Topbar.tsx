@@ -1,8 +1,5 @@
-import { getCanvas } from "../utils/canvasEngine"
-import { useCurrentToolStore } from "../utils/state"
 import GenericButton from "./GenericButton"
-import {Hand, MousePointerIcon, Square, DiamondIcon, Circle, ArrowRightIcon, MinusIcon, PencilIcon, LucideCaseSensitive, ImageIcon, EraserIcon, ShapesIcon } from "lucide-react"
-
+import { MousePointerIcon, Square, DiamondIcon, Circle, ArrowRightIcon, MinusIcon, PencilIcon, LucideCaseSensitive, EraserIcon } from "lucide-react"
 
 export default function Topbar() {
 
@@ -20,9 +17,9 @@ export default function Topbar() {
           <GenericButton icon={<MinusIcon className={`${iconBaseClass}`}/>} tool="line" title="Line"/>
           <GenericButton icon={<PencilIcon className={`${iconBaseClass}`}/>} tool="freeHand" title="Draw"/>
           <GenericButton icon={<LucideCaseSensitive className={`${iconBaseClass}`}/>} tool="text"  title="Text"/>
-          {/* <GenericButton icon={<ImageIcon className={`${iconBaseClass}`} />}  tool="image" title="Insert Image"/> 
+           {/* <GenericButton icon={<ImageIcon className={`${iconBaseClass}`} />}  tool="image" title="Insert Image"/>  */}
           <GenericButton icon={<EraserIcon className={`${iconBaseClass}`}/>} tool="eraser" title="Eraser"/>  
-           <GenericButton icon={<ShapesIcon color="#000000" size={18} strokeWidth={1}/>} tool="more" title="More tools"/> */}
+           {/* <GenericButton icon={<ShapesIcon color="#000000" size={18} strokeWidth={1}/>} tool="more" title="More tools"/>  */}
         </div>
     </div>    
   )

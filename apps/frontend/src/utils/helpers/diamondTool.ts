@@ -1,6 +1,6 @@
 import { nanoid } from "nanoid";
 import { clearCanvas, getStrokeType, screenToWorld, worldToScreen } from "../globalFunctions";
-import { useCurrentToolStore, useDraftShapeStore, useShapeStore, useToolOptionState, useTransformationToolStore } from "../state";
+import { useCurrentToolStore, useDraftShapeStore, useHistoryStore, useShapeStore, useToolOptionState, useTransformationToolStore } from "../state";
 import { RoughCanvas } from "roughjs/bin/canvas";
 import { strokeWidth as stroke, sloppiness as roughness , strokeStyle as strokeType, strokePalette, fillColorPalette} from "../theme";
 import { DraftShape, Options, Shape, ToolEventHandlers } from "../types";
@@ -74,6 +74,7 @@ export function DiamondTool():ToolEventHandlers{
             addShape(finalShape)
             clearDraftShape()            
             useCurrentToolStore.getState().setTool("selection")
+            useHistoryStore.getState().pushSnapshot();
         }
     }
 }

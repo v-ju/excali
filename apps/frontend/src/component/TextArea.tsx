@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { useShapeStore, useTextEditorStore, useToolOptionState, useTransformationToolStore } from "../utils/state";
+import { useHistoryStore, useShapeStore, useTextEditorStore, useToolOptionState, useTransformationToolStore } from "../utils/state";
 import { worldToScreen } from "../utils/globalFunctions";
 import { Shape } from "../utils/types";
 import { getContext } from "../utils/canvasEngine";
@@ -87,6 +87,7 @@ export function commitText(text?: string) {
         })
       } 
     }
+    useHistoryStore.getState().pushSnapshot();
     editor.stop();
 }
 

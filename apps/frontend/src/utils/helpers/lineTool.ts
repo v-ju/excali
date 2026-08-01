@@ -1,6 +1,6 @@
 import { nanoid } from "nanoid";
 import { clearCanvas, getStrokeType, screenToWorld, worldToScreen } from "../globalFunctions";
-import { useCurrentToolStore, useDraftShapeStore, useShapeStore, useToolOptionState, useTransformationToolStore } from "../state";
+import { useCurrentToolStore, useDraftShapeStore, useHistoryStore, useShapeStore, useToolOptionState, useTransformationToolStore } from "../state";
 import { RoughCanvas } from "roughjs/bin/canvas";
 import { DraftShape, Options, Shape, ToolEventHandlers } from "../types";
 import { strokeWidth as stroke, sloppiness as roughness , strokeStyle as strokeType, strokePalette} from "../theme";
@@ -68,6 +68,7 @@ export function LineTool():ToolEventHandlers{
             addShape(finalShape)
             clearDraftShape()
             useCurrentToolStore.getState().setTool("selection")
+            useHistoryStore.getState().pushSnapshot();
         }
     }
 }

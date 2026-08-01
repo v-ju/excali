@@ -57,7 +57,7 @@ export function initCanvasEngine(c: HTMLCanvasElement, context2D: CanvasRenderin
         () => {reqRender()},
         { equalityFn: shallow }
     ));
-
+    
     const tool = useCurrentToolStore.getState().currentTool
     if(tool !== "selection" ){
         canvas.style.cursor === "crosshair"

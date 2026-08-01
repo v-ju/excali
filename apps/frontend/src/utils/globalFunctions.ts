@@ -132,6 +132,7 @@ export function clearCanvas(){
 }
 
 export function reqRender(){
+    console.log(useShapeStore.getState().shapes)
     if(needsRender) return;
     needsRender = true
     requestAnimationFrame(() => {

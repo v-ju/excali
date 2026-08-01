@@ -1,7 +1,7 @@
 import rough from 'roughjs'
 import { useRef , useEffect } from "react"
 import { RoughCanvas } from "roughjs/bin/canvas"
-import { useToolOptionState } from "./utils/state"
+import { useShapeStore, useToolOptionState } from "./utils/state"
 import { clearCanvas } from './utils/globalFunctions'
 import Topbar from './component/Topbar'
 import { initCanvasEngine } from './utils/canvasEngine'
@@ -30,7 +30,7 @@ function App() {
     
     const rc = rcRef.current
     if(!rc) return
-
+    
     initCanvasEngine(canvas, ctx, rc)
     initDraw()
 
@@ -64,10 +64,6 @@ function App() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     clearCanvas()
   }
-
-  useEffect(() => {
-    resizeCanvas()
-  },[])
 
   useEffect(() => {
     const parent = canvasRef.current?.parentElement

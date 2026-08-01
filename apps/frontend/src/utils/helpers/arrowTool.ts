@@ -1,6 +1,6 @@
 import { nanoid } from "nanoid";
 import { clearCanvas, getStrokeType, screenToWorld, worldToScreen } from "../globalFunctions";
-import { useDraftShapeStore, useShapeStore, useToolOptionState, useTransformationToolStore } from "../state";
+import { useDraftShapeStore, useHistoryStore, useShapeStore, useToolOptionState, useTransformationToolStore } from "../state";
 import { RoughCanvas } from "roughjs/bin/canvas";
 import rough from 'roughjs'
 import { DraftShape, Options, Point, Shape, ToolEventHandlers } from "../types";
@@ -82,6 +82,7 @@ export function ArrowTool():ToolEventHandlers{
             clearCanvas()
             addShape(finalShape)
             clearDraftShape()
+            useHistoryStore.getState().pushSnapshot();
         }
     }
 }

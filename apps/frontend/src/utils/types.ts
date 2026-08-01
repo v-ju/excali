@@ -22,7 +22,7 @@ export type ToolEventHandlers = {
     onMouseUp: (e:MouseEvent, canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D, rc: RoughCanvas) => void
 }
 
-export type Tool = "selection" | "rect" | "ellipse" | "diamond" | "line" | "arrow" | "freeHand" | "text"
+export type Tool = "selection" | "rect" | "ellipse" | "diamond" | "line" | "arrow" | "freeHand" | "text" | "eraser"
 
 export type Mode = keyof typeof themes
 
@@ -231,4 +231,20 @@ export type ToolOptionState = {
     setSloppiness: (s: Sloppiness) => void  
     fillColor: FillColor
     setFillColor: (f:FillColor) => void
+}
+
+export type CanvasSnapshot = {
+    shapes: Shape[];
+    scale: number;
+    cameraX: number;
+    cameraY: number;
+};
+
+export type HistoryState = {
+    history: CanvasSnapshot[]
+    currentIndex: number
+    pushSnapshot: () => void
+    undo: () => void
+    redo: () => void
+    // clear: () => void
 }
