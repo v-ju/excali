@@ -2,8 +2,6 @@ import { CrossHatch, Filled, Hachure } from "../../customSVGs"
 import { useToolOptionState } from "../../utils/state"
 import { fillColorPalette } from "../../utils/theme"
 
-
-
 export default function FillOptions() {
 
     const mode = useToolOptionState(state => state.mode)

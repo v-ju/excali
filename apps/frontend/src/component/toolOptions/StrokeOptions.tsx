@@ -1,9 +1,7 @@
 import { Square } from 'lucide-react'
 import { useToolOptionState } from '../../utils/state'
 import { strokePalette } from '../../utils/theme'
-import { StrokeColor } from '../../utils/helpers/types'
-
-
+import { StrokeColor } from '../../utils/types'
 
 export default function StrokeOptions() {
     const mode = useToolOptionState(state => state.mode)

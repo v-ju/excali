@@ -1,9 +1,7 @@
 import { Square } from 'lucide-react'
 import { useToolOptionState } from '../../utils/state'
 import { canvasPalette } from '../../utils/theme'
-import { CanvasColor } from '../../utils/helpers/types'
-
-
+import { CanvasColor } from '../../utils/types'
 
 export default function CanvasBg() {
     const mode = useToolOptionState(state => state.mode)

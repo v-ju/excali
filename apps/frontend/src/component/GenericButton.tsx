@@ -1,5 +1,5 @@
 import { useCurrentToolStore } from "../utils/state"
-import { Tool } from "../utils/helpers/types"
+import { Tool } from "../utils/types"
 
 type ButtonProps = {
     icon: React.ReactNode,  
