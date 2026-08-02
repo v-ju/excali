@@ -1,4 +1,4 @@
-import { useDraftShapeStore, useShapeStore, useTextEditorStore, useTransformationToolStore } from "./state"
+import { useDraftShapeStore, useHistoryStore, useShapeStore, useTextEditorStore, useTransformationToolStore } from "./state"
 import { getCanvas, getContext, getRoughCanvas } from "./canvasEngine";
 import { drawRect } from "./helpers/rectTool";
 import { drawEllipse } from "./helpers/ellipseTool";
@@ -132,7 +132,6 @@ export function clearCanvas(){
 }
 
 export function reqRender(){
-    console.log(useShapeStore.getState().shapes)
     if(needsRender) return;
     needsRender = true
     requestAnimationFrame(() => {
@@ -141,4 +140,53 @@ export function reqRender(){
     })
 }
 
+export function persistCanvas( shapes: Shape[], scale:number, cameraX: number, cameraY: number){
 
+    const data = { shapes, scale, cameraX, cameraY, savedAt: Date.now() }
+
+    localStorage.setItem("canvas", JSON.stringify(data));
+}
+
+const TWO_WEEK = 14 * 24 * 60 * 60 * 1000;
+
+export function getPersistedCanvas(){
+    const saved = localStorage.getItem("canvas")
+
+    if(!saved) return
+
+    const data = JSON.parse(saved)
+
+    if (Date.now() - data.savedAt > TWO_WEEK) {
+        localStorage.removeItem("canvas");
+        return;
+    }
+
+    useShapeStore.setState({
+        shapes: data.shapes
+    })
+
+    useTransformationToolStore.setState({ scale: data.scale, cameraX: data.cameraX, cameraY: data.cameraY })
+
+    useHistoryStore.setState({
+        history: [{
+            shapes: structuredClone(data.shapes),
+            scale: data.scale,
+            cameraX: data.cameraX,
+            cameraY: data.cameraY,
+        }],
+        currentIndex: 0,
+    });
+    
+}
+
+let viewportTimer: ReturnType<typeof setTimeout> | null = null;
+
+export function scheduleViewportSnapshot() {
+    if (viewportTimer) {
+        clearTimeout(viewportTimer);
+    }
+
+    viewportTimer = setTimeout(() => {
+        useHistoryStore.getState().pushSnapshot();
+    }, 250);
+}

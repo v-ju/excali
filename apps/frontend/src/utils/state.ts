@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { subscribeWithSelector } from 'zustand/middleware';
 import { lightTheme } from './theme';
 import { CanvasColor, CanvasSnapshot, DragState, Fill, FillColor, HistoryState, Sloppiness, StrokeColor, StrokeStyle, StrokeWidth, ToolOptionState, type DraftShapeState, type shapeState, type TextState, type toolState, type TransformationProps  } from './types';
+import { persistCanvas } from './globalFunctions';
 
 
 export const useCurrentToolStore = create(subscribeWithSelector<toolState>((set) => ({
@@ -168,10 +169,10 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
     newHistory.push(snapshot);
 
     set({ history: newHistory, currentIndex: newHistory.length - 1});
+    persistCanvas(shapes, scale, cameraX, cameraY)
   },
   
   undo: () => {
-    console.log("triggered undo");
     
     const { currentIndex, history } = get();
 
@@ -196,7 +197,6 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
   },
 
   redo: () => {
-    console.log("triggered redo");
     const { currentIndex, history } = get();
 
     if (currentIndex >= history.length - 1) return;

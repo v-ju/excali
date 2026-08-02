@@ -88,9 +88,9 @@ export function getRoughCanvas(){
 //     return txt
 // }
 
-function getState(){
-    const {cameraX, cameraY, scale} = useTransformationToolStore.getState()
-    const {shapes} = useShapeStore.getState()
+// function getState(){
+//     const {cameraX, cameraY, scale} = useTransformationToolStore.getState()
+//     const {shapes} = useShapeStore.getState()
     
-    return [cameraX, cameraY, scale, shapes]
-}
+//     return [cameraX, cameraY, scale, shapes]
+// }

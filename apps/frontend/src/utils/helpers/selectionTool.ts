@@ -59,20 +59,7 @@ export function findTextAt(worldX: number, worldY: number) {
 
 export function handleDoubleClick(e: MouseEvent) {
     
-    console.log({
-        target: e.target,
-        currentTarget: e.currentTarget,
-        detail: e.detail,
-        timeStamp: e.timeStamp,
-        isEditing: useTextEditorStore.getState().isEditing,
-    });
-    
     const editor = useTextEditorStore.getState();
-    if (editor.isEditing) {
-        console.log("ignore");
-        
-        return;
-    }
     e.preventDefault();
 
     const canvas = getCanvas();

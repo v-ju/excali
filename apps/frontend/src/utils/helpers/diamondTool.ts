@@ -51,7 +51,6 @@ export function DiamondTool():ToolEventHandlers{
             isDrawing = false
             const {worldX, worldY} = screenToWorld(e.clientX, e.clientY)
             const {strokeColor, fill, strokeWidth, strokeStyle, sloppiness, fillColor} = useToolOptionState.getState()
-            console.log(strokeColor)
             const mode = useToolOptionState.getState().mode
 
             const finalShape:Shape = {

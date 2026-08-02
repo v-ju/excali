@@ -1,5 +1,5 @@
 
-import { screenToWorld } from './utils/globalFunctions';
+import { scheduleViewportSnapshot, screenToWorld } from './utils/globalFunctions';
 import { useCurrentToolStore, useHistoryStore, useShapeStore, useTransformationToolStore } from './utils/state';
 import { getCanvas, getContext, getRoughCanvas } from './utils/canvasEngine';
 import { RectTool } from './utils/helpers/rectTool';
@@ -60,7 +60,8 @@ export function initDraw(){
             const panX = e.deltaX / scale * panSensitivity, panY = e.deltaY / scale * panSensitivity;
             transformCamera(cameraX+panX, cameraY+panY)
         }
-        useHistoryStore.getState().pushSnapshot();
+
+        scheduleViewportSnapshot();
     },{passive: false})
 
     canvas.addEventListener("dblclick", handleDoubleClick);

@@ -5,9 +5,7 @@ import { getElementAtPosition } from "./selectionTool";
 export function EraserTool():ToolEventHandlers{
     let isErasing = false
     return {
-        onMouseDown(e, canvas, ctx, rc) {
-            console.log("mousedown");
-            
+        onMouseDown(e, canvas, ctx, rc) {            
             isErasing = true
             eraseShape(e.clientX, e.clientY)
         },

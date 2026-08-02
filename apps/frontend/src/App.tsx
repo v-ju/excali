@@ -2,7 +2,7 @@ import rough from 'roughjs'
 import { useRef , useEffect } from "react"
 import { RoughCanvas } from "roughjs/bin/canvas"
 import { useShapeStore, useToolOptionState } from "./utils/state"
-import { clearCanvas } from './utils/globalFunctions'
+import { clearCanvas, getPersistedCanvas } from './utils/globalFunctions'
 import Topbar from './component/Topbar'
 import { initCanvasEngine } from './utils/canvasEngine'
 import { initDraw } from '.'
@@ -33,7 +33,7 @@ function App() {
     
     initCanvasEngine(canvas, ctx, rc)
     initDraw()
-
+    getPersistedCanvas()
   },[])
 
   useEffect(() => {
