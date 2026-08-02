@@ -1,5 +1,5 @@
 {
-  "name": "excali",
+  "name": "teach.e",
   "private": true,
   "scripts": {
     "build": "turbo run build",
